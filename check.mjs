@@ -1,0 +1,11 @@
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+const input=['initialize','tools/list'].map((method,id)=>JSON.stringify({jsonrpc:'2.0',method,id:id+1,params:{protocolVersion:'2024-11-05'}})).join('\n')+'\n';
+const run=spawnSync(process.execPath,[fileURLToPath(new URL('./mcp-server.mjs',import.meta.url))],{input,encoding:'utf8',timeout:5000});
+assert.equal(run.status,0,run.stderr);
+const [init,list]=run.stdout.trim().split('\n').map(line=>JSON.parse(line).result);
+assert.ok(init.capabilities.tools);
+const names=list.tools.map(tool=>tool.name);
+assert.deepEqual(names,['ae_get_status','ae_run_jsx','ae_save_project','ae_export_frame']);
+console.log(names);
